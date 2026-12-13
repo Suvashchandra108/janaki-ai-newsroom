@@ -46,4 +46,8 @@ export async function login(page: Page, email: string, extra?: { totp?: string }
     await page.getByLabel('Authenticator code').fill(extra.totp)
     await page.getByRole('button', { name: 'Sign in' }).click()
   }
+  // The form posts and the server answers with a redirect that sets the session cookie.
+  // Wait for that redirect: navigating away earlier cancels the sign-in and the next page
+  // loads signed out (this made CI fail at random).
+  await expect(page).not.toHaveURL(/\/login(\?|$)/)
 }
