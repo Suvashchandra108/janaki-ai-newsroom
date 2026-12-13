@@ -7,6 +7,8 @@ use and picks a Flash-Lite (else Flash) model that supports generateContent.
 from __future__ import annotations
 
 import os
+import time
+from collections.abc import Callable
 
 import httpx
 import pytest
@@ -16,6 +18,22 @@ from app.modules.research.claims import extract_claims
 
 KEY = os.environ.get("GEMINI_API_KEY", "")
 pytestmark = pytest.mark.skipif(not KEY, reason="GEMINI_API_KEY not configured")
+
+
+def _with_retries[T](call: Callable[[], T], attempts: int = 4) -> T:
+    """Retry transient provider errors (503, 429, network) with backoff, like the worker does.
+
+    A provider outage that lasts through every attempt still fails the test.
+    """
+    for i in range(attempts):
+        try:
+            return call()
+        except AIError as exc:
+            if not exc.retryable or i == attempts - 1:
+                raise
+            time.sleep(5 * 2**i)
+    raise AssertionError("unreachable")
+
 
 ARTICLE = (
     "Floods in Saptari district have displaced 2,000 families, the Madhesh Province government "
@@ -46,8 +64,8 @@ def test_real_gemini_extracts_grounded_claims() -> None:
     print(f"\nLive Gemini model: {model}")
     llm = GeminiProvider(api_key=KEY, model=model)
     try:
-        claims, result = extract_claims(
-            llm, headline="Saptari floods", article=ARTICLE, max_claims=5
+        claims, result = _with_retries(
+            lambda: extract_claims(llm, headline="Saptari floods", article=ARTICLE, max_claims=5)
         )
     except AIError as exc:
         pytest.fail(f"Gemini call failed: {exc.code} ({exc.message})")
@@ -92,9 +110,11 @@ def test_real_gemini_writes_cited_english_draft() -> None:
     ]
     llm = GeminiProvider(api_key=KEY, model=_pick_model())
     try:
-        plan, _ = plan_angles(llm, headline="Saptari floods", claims=claims)
-        draft, result = write_article(
-            llm, headline="Saptari floods", angle="straight", focus=None, claims=claims
+        plan, _ = _with_retries(lambda: plan_angles(llm, headline="Saptari floods", claims=claims))
+        draft, result = _with_retries(
+            lambda: write_article(
+                llm, headline="Saptari floods", angle="straight", focus=None, claims=claims
+            )
         )
     except AIError as exc:
         pytest.fail(f"Gemini call failed: {exc.code} ({exc.message})")
