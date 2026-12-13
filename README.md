@@ -4,6 +4,18 @@ A multi-tenant, AI-assisted newsroom and CMS for newspapers, TV channels and dig
 
 First tenant: **Janaki Television**.
 
+## Why this exists
+
+Small newsrooms in Nepal publish fast with few people, so checking every claim and finding usable images is the step that gets skipped. This project gives editors a research assistant that does the slow parts (finding stories, gathering sources, flagging unsupported claims, sourcing licensed images) while keeping every publishing decision with a human.
+
+| | |
+|---|---|
+| **Users** | Editors and reporters at TV channels, newspapers and digital portals |
+| **Key product rules** | AI never approves or publishes · every drafted claim links to evidence · only licensed images |
+| **Tech stack** | FastAPI · PostgreSQL 16 with row-level security · Redis + Celery workers · Next.js · Docker Compose · LLM APIs |
+| **Quality** | 170+ backend tests (tenant isolation, auth, MFA, SSRF-safe fetch), Playwright UI tests, GitHub Actions CI |
+| **My role** | Product scope and phased roadmap, architecture, back end, front end, docs |
+
 ## Status
 
 | Phase | | Status |
